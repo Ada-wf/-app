@@ -118,22 +118,35 @@ export function generateLocalAnswer(query: string, results: RAGResult[]): RAGAns
 }
 
 export async function generateLLMAnswer(query: string, results: RAGResult[]): Promise<RAGAnswer> {
-  const key = process.env.OPENAI_API_KEY
-  if (!key || key.startsWith('sk-your') || !results.length) return generateLocalAnswer(query, results)
+  const key = process.env.Deepseek_api_key
+  if (!key || key === '' || !results.length) return generateLocalAnswer(query, results)
+
   const ctx = results.slice(0, 5).map((r, i) =>
     `[${i + 1}] ${r.name}（${r.nameEn}）\n学科：${r.categoryPath.discipline.name} › ${r.categoryPath.school.name} › ${r.categoryPath.major.name}\n薪资：初级 ${r.salaryRange?.junior ?? '未知'} | 资深 ${r.salaryRange?.senior ?? '未知'}\n学历要求：${r.educationRequired ?? '不限'}\n概述：${r.overview.slice(0, 300)}\n标签：${r.tags.join('、')}`
   ).join('\n\n')
+
   try {
     const { default: OpenAI } = await import('openai')
-    const r = await new OpenAI({ apiKey: key }).chat.completions.create({
-      model: 'gpt-4o-mini', max_tokens: 500, temperature: 0.7,
+    const client = new OpenAI({ apiKey: key, baseURL: 'https://api.deepseek.com' })
+    const r = await client.chat.completions.create({
+      model: 'deepseek-chat',
+      max_tokens: 500,
+      temperature: 0.7,
       messages: [
         { role: 'system', content: '你是一个职业规划助手。基于检索到的职业信息用中文回答。要求：直接有用，引用具体数据，对比推荐，不编造。回答控制在4-6句。' },
         { role: 'user', content: `检索到的职业信息：\n\n${ctx}\n\n用户问题：${query}` }
       ]
     })
-    return { query, answer: r.choices[0]?.message?.content ?? generateLocalAnswer(query, results).answer, sources: results, mode: 'llm' }
-  } catch { return generateLocalAnswer(query, results) }
+    return {
+      query,
+      answer: r.choices[0]?.message?.content ?? generateLocalAnswer(query, results).answer,
+      sources: results,
+      mode: 'llm'
+    }
+  } catch {
+    return generateLocalAnswer(query, results)
+  }
 }
 
 export function resetRAGIndex(): void { index = null }
+
