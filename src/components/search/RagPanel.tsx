@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { Bot, Send, Loader2, ChevronDown, ChevronUp, ExternalLink, Sparkles } from 'lucide-react'
 import Link from 'next/link'
-import type { RAGAnswer } from '@/lib/rag'
+import type { RAGAnswer } from '@/lib/rag-types'
 
 interface Message {
   id: string
@@ -168,3 +168,4 @@ export function RagPanel({ initialQuery }: { initialQuery?: string }) {
     </div>
   )
 }
+

@@ -1,5 +1,6 @@
 ﻿import { getAllCareers } from './careers'
 import type { Career } from '@/types/career'
+import type { RAGResult, AnswerMode, RAGAnswer } from './rag-types'
 
 function extractChars(text: string): string[] {
   const chars: string[] = []
@@ -73,11 +74,7 @@ function cosineSimilarity(a: Map<string, number>, b: Map<string, number>): numbe
   return dot
 }
 
-export interface RAGResult {
-  slug: string; name: string; tagline: string; nameEn: string
-  categoryPath: Career['categoryPath']; salaryRange: Career['salaryRange']
-  educationRequired: Career['educationRequired']; tags: string[]; overview: string; score: number
-}
+export type { RAGResult, AnswerMode, RAGAnswer } from './rag-types'
 
 export function searchRAG(query: string, topK = 5): RAGResult[] {
   if (!query.trim()) return []
@@ -98,8 +95,6 @@ export function searchRAG(query: string, topK = 5): RAGResult[] {
   })).sort((a, b) => b.score - a.score).slice(0, topK)
 }
 
-export type AnswerMode = 'local' | 'llm'
-export interface RAGAnswer { query: string; answer: string; sources: RAGResult[]; mode: AnswerMode }
 
 export function generateLocalAnswer(query: string, results: RAGResult[]): RAGAnswer {
   if (!results.length) return { query, answer: `抱歉，没有找到与「${query}」相关的职业信息。`, sources: [], mode: 'local' }
@@ -149,4 +144,5 @@ export async function generateLLMAnswer(query: string, results: RAGResult[]): Pr
 }
 
 export function resetRAGIndex(): void { index = null }
+
 
