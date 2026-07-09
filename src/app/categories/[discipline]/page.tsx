@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+﻿import { notFound } from 'next/navigation'
 import { getDisciplineById, getAllDisciplines } from '@/lib/categories'
 import { MindMapWrapper } from './MindMapWrapper'
 import { CategoryBreadcrumb } from '@/components/category/CategoryBreadcrumb'

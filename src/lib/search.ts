@@ -1,4 +1,5 @@
 ﻿import { getAllCareers } from './careers'
+import type { Career } from '@/types/career'
 import Fuse from 'fuse.js'
 
 export interface SearchResult {
@@ -37,6 +38,10 @@ export function searchCareers(
     career: r.item,
     score: r.score ?? 1,
   }))
+}
+
+export function getCareersByMajor(majorId: string): Career[] {
+  return getAllCareers().filter((c) => c.categoryPath.major.id === majorId)
 }
 
 export function resetSearchIndex() {

@@ -1,12 +1,14 @@
-import { Suspense } from 'react'
+﻿import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { SearchResultCard } from '@/components/search/SearchResultCard'
 import { AIGeneratePanel } from '@/components/search/AIGeneratePanel'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
-import { searchCareers } from '@/lib/search'
+import { searchCareers, getCareersByMajor } from '@/lib/search'
+import { getAllDisciplines, getDisciplineById } from '@/lib/categories'
 import { SearchX } from 'lucide-react'
 import Link from 'next/link'
+import type { Career } from '@/types/career'
 
 export const metadata: Metadata = {
   title: '搜索职业 — 求职城市网',
@@ -21,7 +23,7 @@ function SearchResults({ query }: { query: string }) {
       <div className="space-y-6">
         <EmptyState
           icon={SearchX}
-          title={`未找到 "${query}"`}
+          title={`未找到"${query}"`}
           description="站内暂无此职业，你可以让 AI 帮你生成一个"
           action={null}
         />
@@ -50,39 +52,109 @@ function SearchResults({ query }: { query: string }) {
   )
 }
 
+function MajorResults({ majorId }: { majorId: string }) {
+  const careers = getCareersByMajor(majorId)
+
+  // Find major info from all disciplines
+  let majorName = majorId
+  let schoolName = ''
+  let disciplineName = ''
+  const allDisciplines = getAllDisciplines()
+  for (const d of allDisciplines) {
+    for (const s of d.schools) {
+      const m = s.majors.find((mj) => mj.id === majorId)
+      if (m) {
+        majorName = m.name
+        schoolName = s.name
+        disciplineName = d.name
+        break
+      }
+    }
+    if (schoolName) break
+  }
+
+  if (careers.length === 0) {
+    return (
+      <div className="space-y-6">
+        <EmptyState
+          icon={SearchX}
+          title={`"${majorName}" 暂无关联职业`}
+          description="该专业暂无已收录的职业数据"
+          action={null}
+        />
+        <AIGeneratePanel query={majorName} />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="mb-6">
+        <p className="text-xs text-[var(--text-secondary)] mb-1">
+          {disciplineName && <Link href={`/categories/${allDisciplines.find(d => d.schools.some(s => s.majors.some(m => m.id === majorId)))?.id}`} className="hover:text-[var(--color-primary)]">{disciplineName}</Link>}
+          {schoolName && <> · {schoolName}</>}
+        </p>
+        <h2 className="text-xl font-bold">{majorName}</h2>
+        <p className="text-sm text-[var(--text-secondary)] mt-1">{careers.length} 个相关职业</p>
+      </div>
+
+      {careers.map((career: Career) => (
+        <SearchResultCard key={career.slug} career={career} score={1} />
+      ))}
+
+      <div className="pt-6 mt-6 border-t border-[var(--border)]">
+        <p className="text-sm text-[var(--text-secondary)] mb-4">没找到想要的？试试 AI 智能生成</p>
+        <AIGeneratePanel query={majorName} />
+      </div>
+    </div>
+  )
+}
+
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string; major?: string }>
 }) {
-  const { q } = await searchParams
+  const { q, major } = await searchParams
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <nav className="text-sm text-[var(--text-secondary)] mb-6">
         <Link href="/" className="hover:text-[var(--text)]">首页</Link>
         <span className="mx-2">/</span>
+        {major ? (
+          <>
+            <Link href="/categories" className="hover:text-[var(--text)]">学科分类</Link>
+            <span className="mx-2">/</span>
+          </>
+        ) : null}
         <span>搜索</span>
       </nav>
 
-      {/* Search form for SSR fallback */}
-      <form action="/search" method="GET" className="mb-8">
-        <div className="relative">
-          <input
-            type="text"
-            name="q"
-            defaultValue={q}
-            placeholder="搜索你感兴趣的职业..."
-            autoFocus={!q}
-            className="w-full pl-4 pr-12 py-3 text-base rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
-          />
-          <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 rounded-lg bg-[var(--color-primary)] text-white text-sm font-medium hover:opacity-90 transition-opacity">
-            搜索
-          </button>
-        </div>
-      </form>
+      {/* Search form for SSR fallback - hide when filtering by major */}
+      {!major && (
+        <form action="/search" method="GET" className="mb-8">
+          <div className="relative">
+            <input
+              type="text"
+              name="q"
+              defaultValue={q}
+              placeholder="搜索你感兴趣的职业..."
+              autoFocus={!q}
+              className="w-full pl-4 pr-12 py-3 text-base rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] text-[var(--text)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
+            />
+            <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 rounded-lg bg-[var(--color-primary)] text-white text-sm font-medium hover:opacity-90 transition-opacity">
+              搜索
+            </button>
+          </div>
+        </form>
+      )}
 
-      {q ? (
+      {major ? (
+        <Suspense fallback={<LoadingSpinner text="加载中..." />}>
+          <MajorResults majorId={major} />
+        </Suspense>
+      ) : q ? (
         <Suspense fallback={<LoadingSpinner text="搜索中..." />}>
           <SearchResults query={q} />
         </Suspense>
