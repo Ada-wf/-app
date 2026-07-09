@@ -1,12 +1,13 @@
 ﻿import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { SearchResultCard } from '@/components/search/SearchResultCard'
+import { RagPanel } from '@/components/search/RagPanel'
 import { AIGeneratePanel } from '@/components/search/AIGeneratePanel'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner'
 import { searchCareers, getCareersByMajor } from '@/lib/search'
 import { getAllDisciplines, getDisciplineById } from '@/lib/categories'
-import { SearchX } from 'lucide-react'
+import { SearchX, Bot } from 'lucide-react'
 import Link from 'next/link'
 import type { Career } from '@/types/career'
 
@@ -164,6 +165,19 @@ export default async function SearchPage({
           <p className="text-sm text-[var(--text-secondary)]/70 mt-2">例如：软件工程师、医生、数据科学家</p>
         </div>
       )}
+
+      {/* AI 智能问答 — RAG */}
+      <div className="mt-12 border-t border-[var(--border)] pt-12">
+        <h2 className="flex items-center gap-2 text-lg font-semibold mb-4">
+          <Bot className="w-5 h-5 text-[var(--color-primary)]" />
+          <span>AI 智能问答</span>
+          <span className="text-xs text-[var(--text-secondary)] font-normal ml-1">
+            基于 RAG 语义检索，用自然语言提问
+          </span>
+        </h2>
+        <RagPanel initialQuery={q ?? major ?? ''} />
+      </div>
+
     </div>
   )
 }
